@@ -9,6 +9,8 @@ import re
 from typing import Dict, Optional, List
 from datetime import datetime
 
+from utils.time import parse_jvm_timestamp
+
 
 class JVMInfoExtractor:
     """JVM环境信息提取器"""
@@ -305,40 +307,17 @@ class JVMInfoExtractor:
             print(f"计算运行时长失败: {e}")
     
     def _extract_timestamp(self, event: Dict) -> Optional[float]:
-        """从事件中提取时间戳"""
-        timestamp = event.get('timestamp')
-        if timestamp is None:
-            return None
-        
-        # 处理不同的时间戳格式
-        if isinstance(timestamp, (int, float)):
-            return float(timestamp)
-        
-        if isinstance(timestamp, str):
-            # 尝试解析相对时间戳（如 "123.456s"）
-            if timestamp.endswith('s'):
-                try:
-                    return float(timestamp[:-1])
-                except ValueError:
-                    pass
-            
-            # 尝试解析ISO时间戳
+        """从事件中提取时间戳（规范化为UTC秒）"""
+        # 优先使用解析器提供的归一化值
+        if 'timestamp_epoch' in event:
             try:
-                if 'T' in timestamp:
-                    # 处理ISO格式时间戳，去掉时区信息
-                    if '+' in timestamp:
-                        timestamp = timestamp.split('+')[0]
-                    elif timestamp.count('-') > 2:  # 处理负时区
-                        last_dash = timestamp.rfind('-')
-                        if last_dash > 10:  # 确保不是日期部分的-
-                            timestamp = timestamp[:last_dash]
-                    
-                    dt = datetime.fromisoformat(timestamp)
-                    return dt.timestamp()
-            except ValueError:
+                return float(event['timestamp_epoch'])
+            except Exception:
                 pass
         
-        return None
+        timestamp = event.get('timestamp')
+        ts = parse_jvm_timestamp(timestamp)
+        return ts
     
     def _calculate_runtime_from_log(self, log_content: str, jvm_info: Dict):
         """从日志内容计算运行时长"""
