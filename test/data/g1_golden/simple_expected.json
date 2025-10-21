@@ -1,0 +1,8 @@
+{
+  "gc_count": {"young": 2, "mixed": 0, "full": 1, "concurrent": 0, "total": 3},
+  "total_pause": 692.979,
+  "avg_pause": 230.993,
+  "max_pause": 654.933,
+  "min_pause": 13.2,
+  "events_len": 3
+}

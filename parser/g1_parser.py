@@ -11,7 +11,7 @@ Author: GC Analysis Team
 import re
 from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 
 @dataclass
@@ -75,74 +75,77 @@ class G1LogParser:
     """G1 GC日志解析器 - 支持JVM统一日志格式"""
     
     def __init__(self):
+        # 统一的时间戳正则（支持可选时区偏移）
+        self.TIMESTAMP_RE = r'(?:\d{4}-\d{2}-\d{2}T[\d:.]+(?:[+-]\d{4})?)'
+
         # JVM统一日志格式模式匹配
         # 示例: [2025-08-26T15:03:29.558+0800][3.715s][info][gc,start    ] GC(0) Pause Young (Normal) (G1 Evacuation Pause)
         self.gc_start_pattern = re.compile(
-            r'\[(\d{4}-\d{2}-\d{2}T[\d:.]+[+-]\d{4})\]\[([\d.]+)s\]\[info\]\[gc,start\s*\] GC\((\d+)\) Pause (\w+)(?:\s+\(([^)]*)\))?(?:\s+\(([^)]*)\))?'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,start\s*\] GC\((\d+)\) Pause (\w+)(?:\s+\(([^)]*)\))?(?:\s+\(([^)]*)\))?'
         )
         
         # GC结束模式 - 包含堆内存信息
         # 示例: [2025-08-26T15:03:29.583+0800][3.740s][info][gc          ] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 173M->23M(512M) 24.846ms
         self.gc_end_pattern = re.compile(
-            r'\[(\d{4}-\d{2}-\d{2}T[\d:.]+[+-]\d{4})\]\[([\d.]+)s\]\[info\]\[gc\s*\] GC\((\d+)\) Pause (\w+)(?:\s+\(([^)]*)\))?(?:\s+\(([^)]*)\))?\s+(\d+)M->(\d+)M\((\d+)M\)\s+([\d.]+)ms'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc\s*\] GC\((\d+)\) Pause (\w+)(?:\s+\(([^)]*)\))?(?:\s+\(([^)]*)\))?\s+(\d+)M->(\d+)M\((\d+)M\)\s+([\d.]+)ms'
         )
         
         # Full GC模式
         # 示例: [2025-08-26T15:27:20.684+0800][1434.841s][info][gc             ] GC(5098) Pause Full (G1 Compaction Pause) 510M->510M(512M) 654.933ms
         self.full_gc_pattern = re.compile(
-            r'\[(\d{4}-\d{2}-\d{2}T[\d:.]+[+-]\d{4})\]\[([\d.]+)s\]\[info\]\[gc\s*\] GC\((\d+)\) Pause Full\s+\(([^)]*)\)\s+(\d+)M->(\d+)M\((\d+)M\)\s+([\d.]+)ms'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc\s*\] GC\((\d+)\) Pause Full\s+\(([^)]*)\)\s+(\d+)M->(\d+)M\((\d+)M\)\s+([\d.]+)ms'
         )
         
         # Concurrent事件模式
         # 示例: [2025-08-26T15:27:21.909+0800][1436.066s][info][gc             ] GC(5097) Concurrent Mark Cycle 2449.142ms
         self.concurrent_pattern = re.compile(
-            r'\[(\d{4}-\d{2}-\d{2}T[\d:.]+[+-]\d{4})\]\[([\d.]+)s\]\[info\]\[gc\s*\] GC\((\d+)\) Concurrent ([^\s]+(?:\s+[^\s]+)*)\s+([\d.]+)ms'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc\s*\] GC\((\d+)\) Concurrent ([^\s]+(?:\s+[^\s]+)*)\s+([\d.]+)ms'
         )
         
         # 堆区域信息模式
         # 示例: [2025-08-26T15:03:29.583+0800][3.740s][info][gc,heap     ] GC(0) Eden regions: 170->0(150)
         self.heap_regions_pattern = re.compile(
-            r'\[([\d:T.-]+)\]\[([\d.]+)s\]\[info\]\[gc,heap\s*\] GC\((\d+)\) (\w+) regions: (\d+)->(\d+)(?:\((\d+)\))?'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,heap\s*\] GC\((\d+)\) (\w+) regions: (\d+)->(\d+)(?:\((\d+)\))?'
         )
         
         # GC阶段信息模式
         # 示例: [2025-08-26T15:03:29.583+0800][3.740s][info][gc,phases   ] GC(0)   Pre Evacuate Collection Set: 0.1ms
         self.phases_pattern = re.compile(
-            r'\[([\d:T.-]+)\]\[([\d.]+)s\]\[info\]\[gc,phases\s*\] GC\((\d+)\)\s+([^:]+):\s+([\d.]+)ms'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,phases\s*\] GC\((\d+)\)\s+([^:]+):\s+([\d.]+)ms'
         )
         
         # Full GC阶段信息模式
         # 示例: [2025-08-26T15:27:20.645+0800][1434.802s][info][gc,phases      ] GC(5098) Phase 4: Compact heap 48.647ms
         self.full_gc_phases_pattern = re.compile(
-            r'\[([\d:T.-]+)\]\[([\d.]+)s\]\[info\]\[gc,phases\s*\] GC\((\d+)\) Phase (\d+): ([^\d]+)\s+([\d.]+)ms'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,phases\s*\] GC\((\d+)\) Phase (\d+): ([^\d]+)\s+([\d.]+)ms'
         )
         
         # Worker线程信息模式
         # 示例: [2025-08-26T15:03:29.561+0800][3.718s][info][gc,task     ] GC(0) Using 4 workers of 4 for evacuation
         self.task_pattern = re.compile(
-            r'\[([\d:T.-]+)\]\[([\d.]+)s\]\[info\]\[gc,task\s*\] GC\((\d+)\) Using (\d+) workers of (\d+) for (.+)'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,task\s*\] GC\((\d+)\) Using (\d+) workers of (\d+) for (.+)'
         )
         
         # CPU信息模式
         # 示例: [2025-08-26T15:03:29.583+0800][3.740s][info][gc,cpu      ] GC(0) User=0.07s Sys=0.00s Real=0.03s
         self.cpu_pattern = re.compile(
-            r'\[([\d:T.-]+)\]\[([\d.]+)s\]\[info\]\[gc,cpu\s*\] GC\((\d+)\) User=([\d.]+)s Sys=([\d.]+)s Real=([\d.]+)s'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,cpu\s*\] GC\((\d+)\) User=([\d.]+)s Sys=([\d.]+)s Real=([\d.]+)s'
         )
         
         # 错误和异常情况模式
         self.ergo_pattern = re.compile(
-            r'\[([\d:T.-]+)\]\[([\d.]+)s\]\[info\]\[gc,ergo\s*\] (.+)'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,ergo\s*\] (.+)'
         )
         
         # Concurrent Mark相关模式
         self.marking_pattern = re.compile(
-            r'\[([\d:T.-]+)\]\[([\d.]+)s\]\[info\]\[gc,marking\s*\] GC\((\d+)\) Concurrent ([^\s]+(?:\s+[^\s]+)*)(?:\s+([\d.]+)ms)?'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,marking\s*\] GC\((\d+)\) Concurrent ([^\s]+(?:\s+[^\s]+)*)(?:\s+([\d.]+)ms)?'
         )
         
         # Metaspace信息模式
         # 示例: [2025-08-26T15:03:29.583+0800][3.740s][info][gc,metaspace] GC(0) Metaspace: 1234K->1234K(4096K)
         self.metaspace_pattern = re.compile(
-            r'\[([\d:T.+-]+)\]\[([\d.]+)s\]\[info\]\[gc,metaspace\s*\] GC\((\d+)\) Metaspace: (\d+)K->(\d+)K\((\d+)K\)'
+            rf'\[({self.TIMESTAMP_RE})\]\[([\d.]+)s\]\[info\]\[gc,metaspace\s*\] GC\((\d+)\) Metaspace: (\d+)K->(\d+)K\((\d+)K\)'
         )
     
     def parse_gc_log(self, log_content: str) -> Dict:
@@ -156,7 +159,8 @@ class G1LogParser:
             解析结果字典，包含GC统计信息
         """
         events = self._extract_gc_events(log_content)
-        return self._analyze_events(events)
+        events, errors = self._normalize_and_validate_events(events)
+        return self._analyze_events(events, errors)
     
     def _extract_gc_events(self, log_content: str) -> List[G1GCEvent]:
         """提取G1 GC事件 - 支持JVM统一日志格式"""
@@ -402,11 +406,84 @@ class G1LogParser:
         
         # 处理未完成的事件
         for gc_id, event in current_events.items():
+            event.is_abnormal = True
+            if not event.abnormal_reason:
+                event.abnormal_reason = 'event_incomplete: missing end record'
             events.append(event)
             
         return events
     
-    def _analyze_events(self, events: List[G1GCEvent]) -> Dict:
+    def _normalize_and_validate_events(self, events: List[G1GCEvent]) -> Tuple[List[G1GCEvent], List[str]]:
+        """对事件进行排序、去重、校验并保证时间戳单调递增"""
+        errors: List[str] = []
+
+        def parse_ts(ts: str) -> Optional[datetime]:
+            if not ts:
+                return None
+            # 兼容无时区/不规则小数秒
+            # 优先尝试带毫秒/微秒
+            fmts = ['%Y-%m-%dT%H:%M:%S.%f%z', '%Y-%m-%dT%H:%M:%S%z']
+            # 如果缺少时区，补齐为UTC
+            if ts[-5] in ['+', '-'] and ts[-3] == ':':
+                # 格式类似+08:00 -> 去掉冒号以兼容%z
+                ts_norm = ts[:-3] + ts[-2:]
+            else:
+                ts_norm = ts
+            for fmt in fmts:
+                try:
+                    return datetime.strptime(ts_norm, fmt)
+                except Exception:
+                    continue
+            # 无时区再尝试
+            for fmt in ['%Y-%m-%dT%H:%M:%S.%f', '%Y-%m-%dT%H:%M:%S']:
+                try:
+                    dt = datetime.strptime(ts, fmt)
+                    return dt.replace(tzinfo=timezone.utc)
+                except Exception:
+                    continue
+            errors.append(f'invalid_timestamp: {ts}')
+            return None
+
+        # 排序
+        events_with_dt: List[Tuple[Optional[datetime], G1GCEvent]] = []
+        for e in events:
+            dt = parse_ts(e.timestamp)
+            events_with_dt.append((dt, e))
+        events_with_dt.sort(key=lambda t: (t[0] if t[0] is not None else datetime.min.replace(tzinfo=timezone.utc), t[1].gc_id))
+
+        # 去重（基于关键属性）
+        seen = set()
+        deduped: List[G1GCEvent] = []
+        for dt, e in events_with_dt:
+            key = (e.gc_id, e.gc_type, e.pause_time, e.heap_before, e.heap_after, e.heap_total, e.gc_subtype)
+            if key in seen:
+                continue
+            seen.add(key)
+            deduped.append(e)
+
+        # 校验与纠正边界值
+        for e in deduped:
+            # 非负校验
+            for name in ['heap_before', 'heap_after', 'heap_total', 'eden_before', 'eden_after', 'survivor_before', 'survivor_after', 'old_before', 'old_after', 'humongous_before', 'humongous_after']:
+                v = getattr(e, name, 0)
+                if v < 0:
+                    errors.append(f'negative_{name}: {v} in gc_id={e.gc_id}')
+                    setattr(e, name, 0)
+            # 合法范围校验
+            if e.heap_total and (e.heap_before > e.heap_total or e.heap_after > e.heap_total):
+                errors.append(f'heap_exceeds_total: before={e.heap_before} after={e.heap_after} total={e.heap_total} gc_id={e.gc_id}')
+                e.heap_total = max(e.heap_total, e.heap_before, e.heap_after)
+            if e.eden_target and e.eden_after > e.eden_target:
+                errors.append(f'eden_after_gt_target: after={e.eden_after} target={e.eden_target} gc_id={e.gc_id}')
+            # 暂停时间合理性
+            if e.pause_time < 0:
+                errors.append(f'negative_pause: {e.pause_time} gc_id={e.gc_id}')
+                e.pause_time = 0.0
+
+        # 确保时间戳单调（不修改原始字符串，仅用于排序已经保证）
+        return deduped, errors
+
+    def _analyze_events(self, events: List[G1GCEvent], errors: Optional[List[str]] = None) -> Dict:
         """分析G1 GC事件并生成统计信息，包括异常情况诊断"""
         if not events:
             return {
@@ -439,7 +516,8 @@ class G1LogParser:
                     'memory_leak_suspected': False,
                     'recommendations': []
                 },
-                'events': []
+                'events': [],
+                'errors': errors or []
             }
         
         # 按类型统计GC次数
@@ -574,7 +652,8 @@ class G1LogParser:
             'memory_stats': memory_stats,
             'region_stats': region_stats,
             'abnormal_analysis': abnormal_analysis,
-            'events': serializable_events
+            'events': serializable_events,
+            'errors': errors or []
         }
     
     def _analyze_abnormal_situations(self, events: List[G1GCEvent]) -> Dict:
