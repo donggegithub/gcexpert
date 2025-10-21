@@ -26,6 +26,7 @@ from analyzer.pause_distribution_analyzer import PauseDistributionAnalyzer
 from parser.g1_parser import parse_gc_log as parse_g1_log
 from parser.ibm_parser import parse_gc_log as parse_j9_log
 from rules.alert_engine import GCAlertEngine
+from utils.time import parse_jvm_timestamp, format_timestamp_iso
 
 # 配置日志
 logging.basicConfig(level=logging.INFO)
@@ -309,8 +310,8 @@ class LargeFileOptimizer:
             step = max(1, len(normal_events) // remaining_slots)
             sampled.extend(normal_events[::step][:remaining_slots])
         
-        # 按时间排序
-        sampled.sort(key=lambda x: x.get('timestamp', 0))
+        # 按时间排序（使用规范化UTC秒）
+        sampled.sort(key=lambda x: parse_jvm_timestamp(x.get('timestamp_epoch', x.get('timestamp', 0))) or 0)
         
         logger.info(f"智能采样: 关键事件 {len(critical_events)}, 普通事件采样 {len(sampled) - len(critical_events)}")
         return sampled
@@ -352,34 +353,16 @@ class LargeFileOptimizer:
                 tenure_before = tenure_before / (1024 * 1024) if tenure_before else 0
                 tenure_after = tenure_after / (1024 * 1024) if tenure_after else 0
             
-            # 处理时间戳 - 转换为格式化时间字符串，去掉时区信息
-            timestamp = event.get('timestamp', i)
-            if isinstance(timestamp, str) and 'T' in timestamp:
-                # 如果已经是格式化时间字符串，去掉时区信息
-                # 例如：2025-08-26T15:04:37.088+0800 -> 2025-08-26T15:04:37.088
-                if '+' in timestamp:
-                    formatted_timestamp = timestamp.split('+')[0]
-                elif '-' in timestamp and timestamp.count('-') > 2:  # 确保不是日期中的-
-                    # 处理负时区偏移，例如 2025-08-26T15:04:37.088-0500
-                    last_dash = timestamp.rfind('-')
-                    if last_dash > 10:  # 确保不是日期部分的-
-                        formatted_timestamp = timestamp[:last_dash]
-                    else:
-                        formatted_timestamp = timestamp
-                else:
-                    formatted_timestamp = timestamp
-            else:
-                # 如果是数字或其他格式，转换为时间格式
-                # 假设是从某个基准时间开始的秒数或事件序号
-                from datetime import datetime, timedelta
-                base_time = datetime(2025, 8, 26, 15, 4, 37, 88000)  # 2025-08-26T15:04:37.088
-                if isinstance(timestamp, (int, float)):
-                    # 如果是数字，假设是秒数偏移
-                    event_time = base_time + timedelta(seconds=timestamp * 10)  # 每10秒一个事件
-                else:
-                    # 如果是其他格式，使用事件索引
-                    event_time = base_time + timedelta(seconds=i * 10)
-                formatted_timestamp = event_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3]  # 毫秒精度
+            # 处理时间戳 - 转换为格式化时间字符串（使用规范化UTC秒）
+            raw_ts = event.get('timestamp_epoch', event.get('timestamp', i))
+            ts_value = parse_jvm_timestamp(raw_ts)
+            if ts_value is None:
+                # 回退到序号，保证有序显示
+                ts_value = float(i)
+            formatted_timestamp = format_timestamp_iso(ts_value, milliseconds=True, include_tz=False)
+            if not formatted_timestamp:
+                # 最后兜底
+                formatted_timestamp = str(raw_ts)
             
             # 根据GC类型估算Eden、Survivor、Old区使用情况
             # 对于IBM J9VM，优先使用真实的内存区域数据

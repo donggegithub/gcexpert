@@ -116,6 +116,11 @@ class TestG1LogParser:
         events = result['events']
         assert len(events) == 7, f"期望提取7个GC事件，实际得到: {len(events)}"
         
+        # 验证归一化时间戳存在且单调不减
+        ts_epochs = [e.get('timestamp_epoch') for e in events]
+        assert all(t is not None for t in ts_epochs), "所有事件都应包含规范化的timestamp_epoch"
+        assert ts_epochs == sorted(ts_epochs), "规范化时间戳应是单调不减的"
+        
         # 验证第一个事件的属性
         first_event = events[0]
         assert first_event['gc_type'] == 'young', f"第一个事件应该是young类型，实际得到: {first_event['gc_type']}"

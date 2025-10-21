@@ -13,6 +13,8 @@ from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
 from datetime import datetime
 
+from utils.time import parse_jvm_timestamp
+
 
 @dataclass
 class G1GCEvent:
@@ -523,6 +525,7 @@ class G1LogParser:
         for event in events:
             serializable_events.append({
                 'timestamp': event.timestamp,
+                'timestamp_epoch': parse_jvm_timestamp(event.timestamp),
                 'gc_id': event.gc_id,
                 'gc_type': event.gc_type,
                 'gc_subtype': event.gc_subtype,

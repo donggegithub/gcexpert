@@ -12,6 +12,8 @@ from collections import defaultdict
 import math
 import numpy as np
 
+from utils.time import parse_jvm_timestamp
+
 
 @dataclass
 class GCMetrics:
@@ -152,31 +154,19 @@ class GCMetricsAnalyzer:
         )
     
     def _calculate_time_window(self, events: List[Dict]) -> float:
-        """计算事件的时间窗口"""
+        """计算事件的时间窗口（基于规范化UTC秒）"""
         if len(events) < 2:
             return 1.0  # 默认1秒
         
-        timestamps = []
-        for event in events:
-            timestamp = event.get('timestamp', 0)
-            # 处理字符串时间戳(如J9日志)
-            if isinstance(timestamp, str):
-                # 尝试从时间戳字符串中提取数值
-                try:
-                    # 假设格式为 "2024-01-01T10:00:01.123"
-                    if 'T' in timestamp:
-                        time_part = timestamp.split('T')[1]
-                        time_components = time_part.split(':')
-                        # 转换为秒数
-                        hours = float(time_components[0])
-                        minutes = float(time_components[1])
-                        seconds = float(time_components[2]) if len(time_components) > 2 else 0
-                        timestamp = hours * 3600 + minutes * 60 + seconds
-                    else:
-                        timestamp = float(timestamp)
-                except (ValueError, IndexError):
-                    timestamp = len(timestamps)  # 使用索引作为默认时间戳
-            timestamps.append(float(timestamp))
+        timestamps: List[float] = []
+        for idx, event in enumerate(events):
+            # 优先使用解析器提供的归一化时间戳
+            raw_ts = event.get('timestamp_epoch', event.get('timestamp'))
+            ts = parse_jvm_timestamp(raw_ts)
+            if ts is None:
+                # 回退到索引，保证窗口可计算
+                ts = float(idx)
+            timestamps.append(ts)
         
         if not timestamps or len(set(timestamps)) < 2:
             return 1.0  # 如果所有时间戳相同，返回默认值
