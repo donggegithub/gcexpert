@@ -8,3 +8,7 @@ numpy>=1.21.0
 # 测试依赖
 pytest>=6.2.0
 pytest-asyncio>=0.18.0
+
+# 可选近似分位算法（按需安装）
+# 安装以启用 t-digest 近似策略：
+# tdigest>=0.5.2

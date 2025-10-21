@@ -140,6 +140,32 @@ PORT = 8000
 3. **数据采样**：超过5万事件自动采样以优化性能
 4. **浏览器兼容**：建议使用Chrome或Firefox最新版本
 
+---
+
+## ➕ 统一分位数聚合器（Exact/Approx）
+
+新增 `analyzer/percentiles.py`，提供统一的分位数聚合接口，支持两种模式：
+
+- Exact：排序选择，精确分位
+- Approx：优先使用 t-digest（可选依赖），否则回退到确定性的水库采样近似
+
+用法示例：
+
+```python
+from analyzer.percentiles import QuantileAggregator
+
+q = QuantileAggregator(mode='approximate', approx_strategy='auto')
+q.add_many([1, 2, 3, 4, 100])
+print(q.get_percentiles([50, 90, 95, 99, 99.9]))
+```
+
+可选依赖安装（启用 t-digest 近似）：
+
+```bash
+pip install tdigest
+```
+
+更多细节与误差界定、可扩展策略参见：`analyzer/PERCENTILES.md`。
 
 
 保存时间: 2025-08-26
