@@ -1,0 +1,25 @@
+<?xml version="1.0" ?>
+<verbosegc xmlns="http://www.ibm.com/j9/verbosegc" version="fa000e8_CMPRSS">
+  <gc-start id="200" type="scavenge" contextid="11" timestamp="2025-04-01T00:00:00.000">
+    <mem-info id="30" free="2048" total="4096" percent="50">
+      <mem type="nursery" free="1024" total="2048" percent="50" />
+    </mem-info>
+  <!-- gc-end missing entirely to simulate truncated block -->
+
+  <gc-start
+      id="201"
+      type="global"
+      contextid="11"
+      timestamp="2025-04-01T00:01:00.000+01:30">
+    <mem-info id="31" free="8192" total="16384" percent="50" />
+  </gc-start>
+  <gc-end id="201" type="global" contextid="11" durationms="45.5" timestamp="2025-04-01T00:01:00.400+01:30">
+    <mem-info id="32" free="4096" total="16384" percent="75" />
+  </gc-end>
+
+  <gc-end id="999" type="scavenge" contextid="12" durationms="7.77" timestamp="2025-04-01T00:02:10.000+00:00">
+    <mem-info id="40" free="512" total="2048" percent="25">
+      <mem type="nursery" free="256" total="512" percent="50" />
+    </mem-info>
+  </gc-end>
+</verbosegc>

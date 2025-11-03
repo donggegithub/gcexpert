@@ -1,0 +1,52 @@
+{
+  "gc_count": {
+    "scavenge": 1,
+    "global": 1,
+    "concurrent": 1,
+    "total": 3
+  },
+  "events": [
+    {
+      "gc_id": "7",
+      "gc_type": "concurrent",
+      "timestamp": "2025-08-12T05:35:01.500000Z",
+      "duration": 1.234,
+      "heap_before": 10428800,
+      "heap_after": 11428800,
+      "heap_total": 52428800,
+      "nursery_before": 11007200,
+      "nursery_after": 10007200,
+      "tenure_after": 1421600,
+      "trigger_reason": "mark cycle",
+      "interval_ms": null
+    },
+    {
+      "gc_id": "6",
+      "gc_type": "global",
+      "timestamp": "2025-08-12T10:45:00Z",
+      "duration": 98.125,
+      "heap_before": 51194233,
+      "heap_after": 17305344,
+      "heap_total": 52428800,
+      "tenure_before": 38087033,
+      "tenure_after": 4198144,
+      "trigger_reason": "heap pressure",
+      "interval_ms": 18598500.0
+    },
+    {
+      "gc_id": "5",
+      "gc_type": "scavenge",
+      "timestamp": "2025-08-12T15:30:41.848000Z",
+      "duration": 4.063,
+      "heap_before": 13444128,
+      "heap_after": 9087440,
+      "heap_total": 52428800,
+      "nursery_before": 13107200,
+      "nursery_after": 8750512,
+      "tenure_before": 336928,
+      "tenure_after": 336928,
+      "trigger_reason": "allocation failure",
+      "interval_ms": 17141848.0
+    }
+  ]
+}
