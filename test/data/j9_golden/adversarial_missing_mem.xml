@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<verbosegc xmlns="http://www.ibm.com/j9/verbosegc" version="fa000e8_CMPRSS">
+  <gc-start id="15" type="scavenge" contextid="2" timestamp="2025-02-01T00:00:00.000+0000">
+    <mem-info id="1" free="1048576" percent="50">
+      <mem type="nursery" free="524288" percent="25" />
+    </mem-info>
+  </gc-start>
+  <gc-end id="15" type="scavenge" contextid="2" durationms="3.1" timestamp="2025-02-01T00:00:00.004+0000">
+    <mem-info id="2" total="2097152" percent="48">
+      <mem type="nursery" total="1310720" percent="38" />
+    </mem-info>
+  </gc-end>
+
+  <gc-start id="16" type="global" contextid="3" timestamp="2025-02-01T00:10:00.000">
+    <trigger reason="promotion failure" />
+  </gc-start>
+  <gc-end id="16" type="global" contextid="3" durationms="250.5" timestamp="2025-02-01T00:10:01.250">
+    <mem-info id="3" free="0" total="1099511627776" percent="0">
+      <mem type="tenure" free="0" total="1099511627776" percent="0" />
+    </mem-info>
+  </gc-end>
+</verbosegc>

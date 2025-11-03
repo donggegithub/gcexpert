@@ -1,0 +1,58 @@
+<?xml version="1.0" ?>
+<verbosegc xmlns="http://www.ibm.com/j9/verbosegc" version="fa000e8_CMPRSS">
+  <gc-start id="5" type="scavenge" contextid="4" timestamp="2025-08-12T10:30:41.848-05:00">
+    <trigger reason="allocation failure" />
+    <mem-info id="6" free="38984672" total="52428800" percent="74">
+      <mem type="nursery" free="0" total="13107200" percent="0">
+        <mem type="allocate" free="0" total="6553600" percent="0" />
+        <mem type="survivor" free="0" total="6553600" percent="0" />
+      </mem>
+      <mem type="tenure" free="38984672" total="39321600" percent="99">
+        <mem type="soa" free="37018592" total="37355520" percent="99" />
+        <mem type="loa" free="1966080" total="1966080" percent="100" />
+      </mem>
+    </mem-info>
+  </gc-start>
+  <allocation-stats totalBytes="6886848" />
+  <gc-end id="5" type="scavenge" contextid="4" durationms="4.063" timestamp="2025-08-12T10:30:41.852-05:00">
+    <mem-info id="9" free="43341360" total="52428800" percent="82">
+      <mem type="nursery" free="4356688" total="13107200" percent="33">
+        <mem type="allocate" free="4356688" total="6553600" percent="66" />
+        <mem type="survivor" free="0" total="6553600" percent="0" />
+      </mem>
+      <mem type="tenure" free="38984672" total="39321600" percent="99" />
+    </mem-info>
+  </gc-end>
+
+  <gc-start id="6" type="global" contextid="4" timestamp="2025-08-12T10:45:00.000Z">
+    <trigger reason="heap pressure" />
+    <mem-info id="11" free="1234567" total="52428800" percent="2">
+      <mem type="tenure" free="1234567" total="39321600" percent="3" />
+    </mem-info>
+  </gc-start>
+  <gc-end id="6" type="global" contextid="4" durationms="98.125" timestamp="2025-08-12T10:45:00.120Z">
+    <mem-info id="12" free="35123456" total="52428800" percent="67">
+      <mem type="tenure" free="35123456" total="39321600" percent="89" />
+    </mem-info>
+  </gc-end>
+
+  <gc-start id="7" type="concurrent" contextid="5" timestamp="2025-08-12T11:05:01.500+05:30">
+    <trigger reason="mark cycle" />
+    <mem-info id="21" free="42000000" total="52428800" percent="80">
+      <mem type="nursery" free="2100000" total="13107200" percent="16">
+        <mem type="allocate" free="2100000" total="6553600" percent="32" />
+        <mem type="survivor" free="0" total="6553600" percent="0" />
+      </mem>
+      <mem type="tenure" free="39800000" total="39321600" percent="101" />
+    </mem-info>
+  </gc-start>
+  <gc-end id="7" type="concurrent" contextid="5" durationms="1.234" timestamp="2025-08-12T11:05:01.888+05:30">
+    <mem-info id="22" free="41000000" total="52428800" percent="78">
+      <mem type="nursery" free="3100000" total="13107200" percent="23">
+        <mem type="allocate" free="3100000" total="6553600" percent="47" />
+        <mem type="survivor" free="0" total="6553600" percent="0" />
+      </mem>
+      <mem type="tenure" free="37900000" total="39321600" percent="96" />
+    </mem-info>
+  </gc-end>
+</verbosegc>

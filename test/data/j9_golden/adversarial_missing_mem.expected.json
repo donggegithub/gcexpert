@@ -1,0 +1,34 @@
+{
+  "gc_count": {
+    "scavenge": 1,
+    "global": 1,
+    "concurrent": 0,
+    "total": 2
+  },
+  "events": [
+    {
+      "gc_id": "15",
+      "gc_type": "scavenge",
+      "timestamp": "2025-02-01T00:00:00Z",
+      "duration": 3.1,
+      "heap_before": 0,
+      "heap_after": 0,
+      "heap_total": 2097152,
+      "nursery_total": 1310720,
+      "trigger_reason": null,
+      "interval_ms": null
+    },
+    {
+      "gc_id": "16",
+      "gc_type": "global",
+      "timestamp": "2025-02-01T00:10:00",
+      "duration": 250.5,
+      "heap_before": 0,
+      "heap_after": 1099511627776,
+      "heap_total": 1099511627776,
+      "tenure_after": 1099511627776,
+      "trigger_reason": "promotion failure",
+      "interval_ms": null
+    }
+  ]
+}
